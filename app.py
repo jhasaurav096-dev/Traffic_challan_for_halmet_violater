@@ -1,5 +1,6 @@
 import os
 import io
+import gc
 import glob
 import uuid
 import tempfile
@@ -11,7 +12,6 @@ import pandas as pd
 import streamlit as st
 from PIL import Image, ImageDraw
 from ultralytics import YOLO
-import gc
 
 st.set_page_config(page_title="AI Traffic Enforcement & E-Challan Portal", layout="wide")
 st.title("Smart Traffic Enforcement & Automated E-Challan System")
@@ -19,7 +19,6 @@ st.caption("Real-Time Helmet Compliance Monitoring under Motor Vehicles Act, 198
 
 if "challan_records" not in st.session_state:
     st.session_state.challan_records = []
-
 
 def get_device() -> str:
     if torch.backends.mps.is_available():
@@ -38,8 +37,8 @@ def find_model_path() -> str:
     return "yolov8n.pt"
 
 @st.cache_resource
-
-
+def load_model(path: str):
+    return YOLO(path, task="detect")
 
 def predict_fixed(model, img, **kwargs):
     res = model.predict(img, **kwargs)
@@ -48,13 +47,7 @@ def predict_fixed(model, img, **kwargs):
         names[0], names[1] = names[1], names[0]
     res[0].names = names
     return res
-def predict_fixed(model, img, conf, imgsz, device):
-    res = predict_fixed(model, img, conf=conf, imgsz=imgsz, device=device, verbose=False)
-    names = dict(res[0].names)
-    if len(names) == 2:
-        names[0], names[1] = names[1], names[0]
-    res[0].names = names
-    return res
+
 def generate_evidence_card(
     crop_img: np.ndarray,
     challan_id: str,
@@ -92,7 +85,6 @@ def generate_evidence_card(
     card.save(buf, format="PNG")
     return buf.getvalue()
 
-
 model_path = find_model_path()
 device = get_device()
 model = load_model(model_path)
@@ -125,6 +117,7 @@ with tab1:
         uploaded_file = st.file_uploader("Upload Traffic Camera Snapshot", type=["jpg", "jpeg", "png"])
         if uploaded_file is not None:
             image = Image.open(uploaded_file).convert("RGB")
+            image.thumbnail((800, 800))
             img_np = np.array(image)
 
             col1, col2 = st.columns(2)
@@ -132,15 +125,11 @@ with tab1:
                 st.image(image, caption=f"Raw Surveillance Feed ({camera_id})", use_container_width=True)
 
             with st.spinner("Analyzing rider helmet compliance..."):
-             # Resize large image to prevent Render 512MB RAM crash
-             image.thumbnail((800, 800))
-             img_np = np.array(image)
-             results = predict_fixed(model, img_np, conf=conf_threshold, imgsz=640, device=device, verbose=False)
-             
-             annotated = results[0].plot()
-             annotated_rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
-             gc.collect()
-             
+                results = predict_fixed(model, img_np, conf=conf_threshold, imgsz=640, device=device, verbose=False)
+                annotated = results[0].plot()
+                annotated_rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
+                gc.collect()
+
             with col2:
                 st.image(annotated_rgb, caption="AI Detection Output", use_container_width=True)
 
@@ -259,6 +248,7 @@ Note: Pay online at echallan.parivahan.gov.in within 15 days.
                                     "Due Date": due_date,
                                     "Status": "Unpaid",
                                 }
+                                
                             )
                             st.success(f"E-Challan {challan_id} officially logged for {vehicle_number}!")
 
@@ -282,7 +272,7 @@ Note: Pay online at echallan.parivahan.gov.in within 15 days.
                 ret, frame = cap.read()
                 if not ret:
                     break
-                results = predict_fixed(model, frame, conf=conf_threshold, device=device, verbose=False)
+                results = predict_fixed(model, frame, conf=conf_threshold, imgsz=640, device=device, verbose=False)
                 annotated_frame = results[0].plot()
                 annotated_rgb = cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB)
                 stframe.image(annotated_rgb, use_container_width=True)
@@ -293,6 +283,7 @@ Note: Pay online at echallan.parivahan.gov.in within 15 days.
                     alert_box.error(f"LIVE ALERT: Helmet Violation Detected! (Flagged Frames: {violation_frames})")
 
             cap.release()
+            gc.collect()
             st.success(f"Surveillance video scan completed. Total violation frames flagged: {violation_frames}")
 
 with tab2:
