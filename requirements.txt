@@ -1,6 +1,7 @@
-ultralytics>=8.0.0
-opencv-python>=4.8.0
-torch>=2.0.0
-torchvision>=0.15.0
-supervision>=0.18.0
-pyyaml>=6.0
+--extra-index-url https://pytorch.org
+ultralytics
+opencv-python-headless
+supervision
+streamlit
+pillow
+pandas
