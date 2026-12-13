@@ -38,11 +38,7 @@ def find_model_path() -> str:
 
 @st.cache_resource
 def load_model(path: str):
-    m = YOLO(path, task="detect")
-    if len(m.model.names) == 2:
-        m.model.names[0], m.model.names[1] = m.model.names[1], m.model.names[0]
-    return m
-
+    return YOLO(path, task="detect")
 
 def generate_evidence_card(
     crop_img: np.ndarray,
@@ -139,7 +135,7 @@ with tab1:
 
             for box in boxes:
                 cls_id = int(box.cls[0])
-                label = model.names[cls_id].lower()
+                label = results[0].names[cls_id].lower()
                 if "no" in label or "without" in label:
                     without_helmet_count += 1
                     x1, y1, x2, y2 = map(int, box.xyxy[0])
@@ -275,7 +271,7 @@ Note: Pay online at echallan.parivahan.gov.in within 15 days.
                 annotated_rgb = cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB)
                 stframe.image(annotated_rgb, use_container_width=True)
 
-                labels = [model.names[int(c)].lower() for c in results[0].boxes.cls]
+                labels = [results[0].names[int(c)].lower() for c in results[0].boxes.cls]
                 if any("no" in l or "without" in l for l in labels):
                     violation_frames += 1
                     alert_box.error(f"LIVE ALERT: Helmet Violation Detected! (Flagged Frames: {violation_frames})")
