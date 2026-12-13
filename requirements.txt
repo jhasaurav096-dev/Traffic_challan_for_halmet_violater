@@ -1,6 +1,6 @@
-ultralytics==8.3.0
+ultralytics
 onnxruntime
-opencv-python-headless==4.10.0.84
-streamlit==1.40.0
-pillow==10.4.0
+opencv-python-headless
+streamlit
+pillow
 pandas
