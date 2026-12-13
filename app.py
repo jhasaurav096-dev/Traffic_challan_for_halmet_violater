@@ -38,8 +38,16 @@ def find_model_path() -> str:
     return "yolov8n.pt"
 
 @st.cache_resource
-def load_model(path: str):
-    return YOLO(path, task="detect")
+
+
+
+def predict_fixed(model, img, **kwargs):
+    res = model.predict(img, **kwargs)
+    names = dict(res[0].names)
+    if len(names) == 2:
+        names[0], names[1] = names[1], names[0]
+    res[0].names = names
+    return res
 def predict_fixed(model, img, conf, imgsz, device):
     res = predict_fixed(model, img, conf=conf, imgsz=imgsz, device=device, verbose=False)
     names = dict(res[0].names)
