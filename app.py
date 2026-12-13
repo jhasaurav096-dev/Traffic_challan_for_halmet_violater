@@ -40,7 +40,13 @@ def find_model_path() -> str:
 @st.cache_resource
 def load_model(path: str):
     return YOLO(path, task="detect")
-
+def predict_fixed(model, img, conf, imgsz, device):
+    res = predict_fixed(model, img, conf=conf, imgsz=imgsz, device=device, verbose=False)
+    names = dict(res[0].names)
+    if len(names) == 2:
+        names[0], names[1] = names[1], names[0]
+    res[0].names = names
+    return res
 def generate_evidence_card(
     crop_img: np.ndarray,
     challan_id: str,
@@ -121,7 +127,8 @@ with tab1:
              # Resize large image to prevent Render 512MB RAM crash
              image.thumbnail((800, 800))
              img_np = np.array(image)
-             results = model.predict(img_np, conf=conf_threshold, imgsz=640, device=device, verbose=False)
+             results = predict_fixed(model, img_np, conf=conf_threshold, imgsz=640, device=device, verbose=False)
+             
              annotated = results[0].plot()
              annotated_rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
              gc.collect()
@@ -267,7 +274,7 @@ Note: Pay online at echallan.parivahan.gov.in within 15 days.
                 ret, frame = cap.read()
                 if not ret:
                     break
-                results = model.predict(frame, conf=conf_threshold, device=device, verbose=False)
+                results = predict_fixed(model, frame, conf=conf_threshold, device=device, verbose=False)
                 annotated_frame = results[0].plot()
                 annotated_rgb = cv2.cvtColor(annotated_frame, cv2.COLOR_BGR2RGB)
                 stframe.image(annotated_rgb, use_container_width=True)
