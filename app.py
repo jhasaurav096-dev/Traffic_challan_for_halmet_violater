@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 from PIL import Image, ImageDraw
 from ultralytics import YOLO
+import gc
 
 st.set_page_config(page_title="AI Traffic Enforcement & E-Challan Portal", layout="wide")
 st.title("Smart Traffic Enforcement & Automated E-Challan System")
