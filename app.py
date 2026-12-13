@@ -121,10 +121,14 @@ with tab1:
                 st.image(image, caption=f"Raw Surveillance Feed ({camera_id})", use_container_width=True)
 
             with st.spinner("Analyzing rider helmet compliance..."):
-                results = model.predict(img_np, conf=conf_threshold, device=device, verbose=False)
-                annotated = results[0].plot()
-                annotated_rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
-
+             # Resize large image to prevent Render 512MB RAM crash
+             image.thumbnail((800, 800))
+             img_np = np.array(image)
+             results = model.predict(img_np, conf=conf_threshold, imgsz=640, device=device, verbose=False)
+             annotated = results[0].plot()
+             annotated_rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
+             gc.collect()
+             
             with col2:
                 st.image(annotated_rgb, caption="AI Detection Output", use_container_width=True)
 

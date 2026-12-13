@@ -1,7 +1,8 @@
 --extra-index-url https://pytorch.org
-ultralytics
-opencv-python-headless
-supervision
-streamlit
-pillow
+torch
+torchvision
+ultralytics==8.3.0
+opencv-python-headless==4.10.0.84
+streamlit==1.40.0
+pillow==10.4.0
 pandas
