@@ -27,18 +27,18 @@ def get_device() -> str:
         return "cuda"
     return "cpu"
 
-
 def find_model_path() -> str:
+    onnx_models = glob.glob("**/best.onnx", recursive=True)
+    if onnx_models:
+        return onnx_models[0]
     best_models = glob.glob("**/best.pt", recursive=True)
     if best_models:
         return best_models[0]
     return "yolov8n.pt"
 
-
 @st.cache_resource
 def load_model(path: str):
-    m = YOLO(path)
-    # Fix swapped class labels (0 and 1)
+    m = YOLO(path, task="detect")
     if len(m.model.names) == 2:
         m.model.names[0], m.model.names[1] = m.model.names[1], m.model.names[0]
     return m
